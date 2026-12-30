@@ -59,8 +59,6 @@
           <button id="close-dialog" class="icon-button" type="button" aria-label="Close">×</button>
         </div>
         <input id="entry-id" type="hidden">
-        <label for="entry-title">Question or topic</label>
-        <input id="entry-title" name="title" maxlength="80" required placeholder="e.g. Where do I return shared equipment?">
         <label for="entry-category">Category</label>
         <select id="entry-category" name="category" required>
           <option value="Equipment">Equipment</option>
@@ -68,7 +66,22 @@
           <option value="Facilities">Facilities</option>
           <option value="Everyday">Everyday</option>
         </select>
-        <label for="entry-answer">Approved local details</label>
+        <div id="equipment-fields" class="form-field-group" hidden>
+          <label for="entry-equipment">Equipment item</label>
+          <select id="entry-equipment"></select>
+          <div id="new-equipment-field" hidden>
+            <label for="new-equipment">New equipment name</label>
+            <input id="new-equipment" maxlength="80" placeholder="e.g. Portable monitor">
+          </div>
+          <p class="field-help">Your saved equipment names appear in this list. Add a name to make it available next time.</p>
+        </div>
+        <div id="location-field" class="form-field-group" hidden>
+          <label id="location-label" for="entry-location">Location or directions</label>
+          <input id="entry-location" maxlength="160" placeholder="Enter a team-approved location">
+        </div>
+        <label id="entry-title-label" for="entry-title">Question or topic</label>
+        <input id="entry-title" name="title" maxlength="80" required placeholder="Add a short guide title">
+        <label id="entry-answer-label" for="entry-answer">Approved local details</label>
         <textarea id="entry-answer" name="answer" rows="5" maxlength="600" required placeholder="Add a short, verified answer. Do not include patient details or access credentials."></textarea>
         <p id="form-error" class="form-error" role="alert"></p>
         <div class="dialog-actions">

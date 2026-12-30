@@ -2,12 +2,6 @@ export const CATEGORIES = ["All", "Equipment", "Contacts", "Facilities", "Everyd
 
 export const STARTER_ENTRIES = [
   {
-    id: "starter-equipment",
-    title: "Where do I find or return shared equipment?",
-    category: "Equipment",
-    answer: "Template: add the location and return process confirmed by your team.",
-  },
-  {
     id: "starter-contacts",
     title: "Who can help with routine, non-clinical questions?",
     category: "Contacts",
@@ -46,11 +40,32 @@ export function validateEntry(input) {
   return null;
 }
 
+export function validateCategoryFields(input) {
+  if (!input || typeof input !== "object") return "Enter category details.";
+  if (input.location !== undefined && typeof input.location !== "string") {
+    return "Locations must be text.";
+  }
+  if (input.equipment !== undefined && typeof input.equipment !== "string") {
+    return "Equipment names must be text.";
+  }
+  if (input.category === "Equipment") {
+    if (typeof input.equipment !== "string" || !input.equipment.trim()) return "Choose or add an equipment item.";
+    if (typeof input.location !== "string" || !input.location.trim()) return "Enter the equipment location.";
+    if (input.equipment.trim().length > 80) return "Equipment names must be 80 characters or fewer.";
+  }
+  if (input.category === "Facilities" &&
+      (typeof input.location !== "string" || !input.location.trim())) {
+    return "Enter the facility location or directions.";
+  }
+  if (input.location?.trim().length > 160) return "Locations must be 160 characters or fewer.";
+  return null;
+}
+
 export function filterEntries(entries, query = "", category = "All") {
   const needle = query.trim().toLocaleLowerCase();
   return entries.filter((entry) => {
     const categoryMatches = category === "All" || entry.category === category;
-    const textMatches = !needle || `${entry.title} ${entry.answer} ${entry.category}`
+    const textMatches = !needle || `${entry.title} ${entry.answer} ${entry.category} ${entry.equipment ?? ""} ${entry.location ?? ""}`
       .toLocaleLowerCase()
       .includes(needle);
     return categoryMatches && textMatches;
@@ -70,15 +85,32 @@ export function isEntryList(value) {
 
 export function loadStoredEntries(storage, storageKey, legacyKey) {
   const stored = storage.getItem(storageKey);
-  if (stored !== null) return parseStoredEntries(stored);
+  if (stored !== null) {
+    const entries = parseStoredEntries(stored);
+    const cleanedEntries = removeObsoleteEquipmentStarter(entries);
+    if (cleanedEntries.length !== entries.length) {
+      storage.setItem(storageKey, JSON.stringify(cleanedEntries));
+    }
+    return cleanedEntries;
+  }
 
   const legacyStored = storage.getItem(legacyKey);
   if (legacyStored === null) return null;
 
-  const entries = parseStoredEntries(legacyStored);
-  storage.setItem(storageKey, legacyStored);
+  const entries = removeObsoleteEquipmentStarter(parseStoredEntries(legacyStored));
+  storage.setItem(storageKey, JSON.stringify(entries));
   storage.removeItem(legacyKey);
   return entries;
+}
+
+function removeObsoleteEquipmentStarter(entries) {
+  return entries.filter((entry) => !(
+    entry.id === "starter-equipment" &&
+    entry.title === "Where do I find or return shared equipment?" &&
+    entry.category === "Equipment" &&
+    entry.answer === "Template: add the location and return process confirmed by your team." &&
+    Object.keys(entry).length === 4
+  ));
 }
 
 function parseStoredEntries(stored) {

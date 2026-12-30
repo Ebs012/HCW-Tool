@@ -5,6 +5,7 @@ import {
   filterEntries,
   isEntryList,
   loadStoredEntries,
+  validateCategoryFields,
   validateEntry,
 } from "../guide-core.js";
 
@@ -28,6 +29,13 @@ describe("guide search and filtering", () => {
     assert.deepEqual(filterEntries(entries), entries);
     assert.deepEqual(filterEntries(entries, "  "), entries);
   });
+
+  it("searches equipment names and locations", () => {
+    const equipmentEntry = { ...entries[0], equipment: "Portable monitor", location: "Clean supply room" };
+
+    assert.deepEqual(filterEntries([equipmentEntry], "monitor"), [equipmentEntry]);
+    assert.deepEqual(filterEntries([equipmentEntry], "supply room"), [equipmentEntry]);
+  });
 });
 
 describe("guide validation", () => {
@@ -45,8 +53,46 @@ describe("guide validation", () => {
     assert.match(validateEntry({ ...entries[0], answer: 42 }), /between 1 and 600/);
   });
 
+  it("requires equipment and facility locations", () => {
+    assert.match(validateCategoryFields(null), /Enter category details/);
+    assert.match(validateCategoryFields({ category: "Equipment" }), /Choose or add an equipment item/);
+    assert.match(validateCategoryFields({
+      category: "Equipment",
+      equipment: 42,
+      location: "Clean supply room",
+    }), /Equipment names must be text/);
+    assert.match(validateCategoryFields({
+      category: "Equipment",
+      equipment: "x".repeat(81),
+      location: "Clean supply room",
+    }), /80 characters or fewer/);
+    assert.match(validateCategoryFields({
+      category: "Equipment",
+      equipment: "Portable monitor",
+      location: " ",
+    }), /equipment location/);
+    assert.equal(validateCategoryFields({
+      category: "Equipment",
+      equipment: "Portable monitor",
+      location: "Clean supply room",
+    }), null);
+    assert.match(validateCategoryFields({ category: "Facilities" }), /facility location or directions/);
+    assert.match(validateCategoryFields({ category: "Facilities", location: 42 }), /Locations must be text/);
+    assert.equal(validateCategoryFields({ category: "Facilities", location: "Ground floor" }), null);
+    assert.match(validateCategoryFields({
+      category: "Everyday",
+      location: "x".repeat(161),
+    }), /160 characters or fewer/);
+    assert.equal(validateCategoryFields({ category: "Contacts" }), null);
+  });
+
   it("rejects malformed persisted entry collections", () => {
     assert.equal(isEntryList(entries), true);
+    assert.equal(isEntryList([{
+      ...entries[0],
+      equipment: "Portable monitor",
+      location: "Clean supply room",
+    }]), true);
     assert.equal(isEntryList([{ ...entries[0], category: "Unknown" }]), false);
     assert.equal(isEntryList([{ ...entries[0], answer: "" }]), false);
     assert.equal(isEntryList([entries[0], entries[0]]), false);
@@ -60,9 +106,48 @@ describe("starter guide cards", () => {
     first[0].title = "Changed locally";
     assert.notEqual(copyStarterEntries()[0].title, "Changed locally");
   });
+
+  it("does not seed a generic equipment placeholder", () => {
+    assert.equal(copyStarterEntries().some((entry) => entry.category === "Equipment"), false);
+  });
 });
 
 describe("saved guide migration", () => {
+  const obsoleteEquipmentStarter = {
+    id: "starter-equipment",
+    title: "Where do I find or return shared equipment?",
+    category: "Equipment",
+    answer: "Template: add the location and return process confirmed by your team.",
+  };
+
+  it("removes the unchanged equipment placeholder from saved data", () => {
+    const values = new Map([["new-key", JSON.stringify([obsoleteEquipmentStarter, ...entries])]]);
+    const storage = {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: (key) => values.delete(key),
+    };
+
+    assert.deepEqual(loadStoredEntries(storage, "new-key", "old-key"), entries);
+    assert.deepEqual(JSON.parse(values.get("new-key")), entries);
+  });
+
+  it("preserves a customized version of the equipment starter", () => {
+    const customizedStarter = {
+      ...obsoleteEquipmentStarter,
+      equipment: "Portable monitor",
+      location: "Clean supply room",
+    };
+    const values = new Map([["new-key", JSON.stringify([customizedStarter])]]);
+    const storage = {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: (key) => values.delete(key),
+    };
+
+    assert.deepEqual(loadStoredEntries(storage, "new-key", "old-key"), [customizedStarter]);
+  });
+
   it("loads entries from the current storage key", () => {
     const storedEntries = JSON.stringify(entries);
     const storage = { getItem: (key) => key === "new-key" ? storedEntries : null };

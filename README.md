@@ -8,6 +8,9 @@ The starter cards are prompts, not real workplace directions. Replace them with 
 
 - Search questions and answers, or filter by Equipment, Contacts, Facilities, and Everyday.
 - Add, edit, and remove short guide cards.
+- Add equipment names to a saved dropdown and record equipment or facility locations.
+- Equipment options are created by the user and saved on this device; no inventory is prefilled.
+- Use role-based contact details and category-specific prompts when adding or editing guides.
 - Save guide content only in the current browser's local storage.
 - Cache the app shell for offline use after the first successful load.
 - Keep the implementation static: no accounts, server, analytics, external APIs, or dependencies.

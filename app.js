@@ -3,11 +3,13 @@ import {
   copyStarterEntries,
   filterEntries,
   loadStoredEntries,
+  validateCategoryFields,
   validateEntry,
 } from "./guide-core.js";
 
 const STORAGE_KEY = "unittrove.guide.v1";
 const LEGACY_STORAGE_KEY = "shiftready.guide.v1";
+const ADD_NEW_EQUIPMENT = "__new_equipment__";
 const elements = {
   search: document.querySelector("#search"),
   categories: document.querySelector("#categories"),
@@ -18,8 +20,17 @@ const elements = {
   dialogTitle: document.querySelector("#dialog-title"),
   id: document.querySelector("#entry-id"),
   title: document.querySelector("#entry-title"),
+  titleLabel: document.querySelector("#entry-title-label"),
   category: document.querySelector("#entry-category"),
+  equipmentFields: document.querySelector("#equipment-fields"),
+  equipment: document.querySelector("#entry-equipment"),
+  newEquipmentField: document.querySelector("#new-equipment-field"),
+  newEquipment: document.querySelector("#new-equipment"),
+  locationField: document.querySelector("#location-field"),
+  locationLabel: document.querySelector("#location-label"),
+  location: document.querySelector("#entry-location"),
   answer: document.querySelector("#entry-answer"),
+  answerLabel: document.querySelector("#entry-answer-label"),
   formError: document.querySelector("#form-error"),
   delete: document.querySelector("#delete-entry"),
   storageMessage: document.querySelector("#storage-message"),
@@ -28,6 +39,35 @@ const elements = {
 let persistenceBlocked = false;
 let entries = loadEntries();
 let activeCategory = "All";
+
+const CATEGORY_FORM_COPY = {
+  Equipment: {
+    titleLabel: "Guide question",
+    titlePlaceholder: "e.g. Where can I find this item?",
+    answerLabel: "Additional approved details",
+    answerPlaceholder: "Add confirmed use or return details. Do not include patient information.",
+    locationLabel: "Equipment location",
+  },
+  Contacts: {
+    titleLabel: "Role or service",
+    titlePlaceholder: "e.g. Unit coordinator or equipment desk",
+    answerLabel: "Approved contact method",
+    answerPlaceholder: "Use a team-approved role-based route; do not enter personal phone numbers.",
+  },
+  Facilities: {
+    titleLabel: "Facility name",
+    titlePlaceholder: "e.g. Staff lounge",
+    answerLabel: "Additional approved details",
+    answerPlaceholder: "Add relevant access notes or other approved details.",
+    locationLabel: "Location or directions",
+  },
+  Everyday: {
+    titleLabel: "Topic",
+    titlePlaceholder: "e.g. Restocking supplies",
+    answerLabel: "Approved details or official source",
+    answerPlaceholder: "Add verified details or identify the current approved source.",
+  },
+};
 
 function loadEntries() {
   try {
@@ -102,11 +142,14 @@ function renderEntries() {
     );
     const title = makeElement("h3", "", entry.title);
     const answer = makeElement("p", "card-answer", entry.answer);
+    const details = [];
+    if (entry.equipment) details.push(makeElement("p", "card-context", `Equipment: ${entry.equipment}`));
+    if (entry.location) details.push(makeElement("p", "card-context", `Location: ${entry.location}`));
     const edit = makeElement("button", "edit-button", "Edit guide");
     edit.type = "button";
     edit.setAttribute("aria-label", `Edit ${entry.title}`);
     edit.addEventListener("click", () => openDialog(entry));
-    card.append(meta, title, answer, edit);
+    card.append(meta, title, ...details, answer, edit);
     elements.grid.append(card);
   }
 }
@@ -116,17 +159,70 @@ function render() {
   renderEntries();
 }
 
+function renderEquipmentOptions(selectedEquipment = elements.equipment.value) {
+  const savedEquipment = [...new Set(entries
+    .map((entry) => typeof entry.equipment === "string" ? entry.equipment.trim() : "")
+    .filter(Boolean))].sort((left, right) => left.localeCompare(right));
+  elements.equipment.replaceChildren();
+
+  for (const name of savedEquipment) {
+    const option = makeElement("option", "", name);
+    option.value = name;
+    elements.equipment.append(option);
+  }
+
+  const addOption = makeElement("option", "", "Add a new equipment type…");
+  addOption.value = ADD_NEW_EQUIPMENT;
+  elements.equipment.append(addOption);
+  elements.equipment.value = savedEquipment.includes(selectedEquipment)
+    ? selectedEquipment
+    : ADD_NEW_EQUIPMENT;
+  updateNewEquipmentField();
+}
+
+function updateNewEquipmentField() {
+  const addingNew = elements.equipment.value === ADD_NEW_EQUIPMENT;
+  elements.newEquipmentField.hidden = !addingNew;
+  elements.newEquipment.required = addingNew && elements.category.value === "Equipment";
+}
+
+function updateCategoryFields(selectedEquipment) {
+  const category = elements.category.value;
+  const copy = CATEGORY_FORM_COPY[category];
+  const needsEquipment = category === "Equipment";
+  const needsLocation = category === "Equipment" || category === "Facilities";
+
+  elements.titleLabel.textContent = copy.titleLabel;
+  elements.title.placeholder = copy.titlePlaceholder;
+  elements.answerLabel.textContent = copy.answerLabel;
+  elements.answer.placeholder = copy.answerPlaceholder;
+  elements.equipmentFields.hidden = !needsEquipment;
+  elements.equipment.required = false;
+  elements.locationField.hidden = !needsLocation;
+  elements.locationLabel.textContent = copy.locationLabel ?? "";
+  elements.location.placeholder = category === "Equipment"
+    ? "Enter the team-approved location"
+    : "Enter the team-approved location or directions";
+  elements.location.required = needsLocation;
+
+  if (needsEquipment) renderEquipmentOptions(selectedEquipment);
+  else updateNewEquipmentField();
+}
+
 function openDialog(entry) {
   elements.form.reset();
   elements.formError.textContent = "";
   elements.id.value = entry?.id ?? "";
   elements.title.value = entry?.title ?? "";
   elements.category.value = entry?.category ?? "Equipment";
+  elements.location.value = entry?.location ?? "";
+  elements.newEquipment.value = "";
   elements.answer.value = entry?.answer ?? "";
   elements.dialogTitle.textContent = entry ? "Edit your guide" : "Add a guide";
   elements.delete.hidden = !entry;
+  updateCategoryFields(entry?.equipment ?? "");
   elements.dialog.showModal();
-  elements.title.focus();
+  (elements.category.value === "Equipment" ? elements.equipment : elements.title).focus();
 }
 
 function closeDialog() {
@@ -137,6 +233,8 @@ document.querySelector("#add-entry").addEventListener("click", () => openDialog(
 document.querySelector("#close-dialog").addEventListener("click", closeDialog);
 document.querySelector("#cancel-dialog").addEventListener("click", closeDialog);
 elements.search.addEventListener("input", renderEntries);
+elements.category.addEventListener("change", () => updateCategoryFields());
+elements.equipment.addEventListener("change", updateNewEquipmentField);
 
 elements.form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -145,7 +243,15 @@ elements.form.addEventListener("submit", (event) => {
     category: elements.category.value,
     answer: elements.answer.value,
   };
-  const error = validateEntry(candidate);
+  if (candidate.category === "Equipment") {
+    candidate.equipment = elements.equipment.value === ADD_NEW_EQUIPMENT
+      ? elements.newEquipment.value.trim()
+      : elements.equipment.value;
+    candidate.location = elements.location.value;
+  } else if (candidate.category === "Facilities") {
+    candidate.location = elements.location.value;
+  }
+  const error = validateEntry(candidate) ?? validateCategoryFields(candidate);
   if (error) {
     elements.formError.textContent = error;
     return;
@@ -157,6 +263,8 @@ elements.form.addEventListener("submit", (event) => {
     ...candidate,
     title: candidate.title.trim(),
     answer: candidate.answer.trim(),
+    ...(candidate.equipment && { equipment: candidate.equipment.trim() }),
+    ...(candidate.location && { location: candidate.location.trim() }),
   };
   if (existingIndex === -1) entries = [saved, ...entries];
   else entries = entries.map((entry, index) => index === existingIndex ? saved : entry);

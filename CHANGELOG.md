@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1 — 2026-12-31
+
+- Remove the generic equipment starter card and clean up its unchanged saved copy.
+
+## 0.2.0 — 2026-12-30
+
+- Replace the read-only category panel with equipment selection, location fields, and category-specific prompts.
+
+## 0.1.9 — 2026-12-30
+
+- Show other saved guides for the selected category in the add/edit dialog.
+
 ## 0.1.8 — 2026-12-30
 
 - Rename the report's “Gate” label to “Status”.
