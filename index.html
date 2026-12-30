@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <meta name="description" content="A private, editable pocket guide for non-clinical unit information.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>UnitTrove — Unit Pocket Guide</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="UnitTrove home">
+        <span class="brand-mark" aria-hidden="true">U</span>
+        <span>UnitTrove</span>
+      </a>
+      <span class="privacy-chip"><span aria-hidden="true">●</span> Saved on this device</span>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">YOUR UNIT, MADE EASIER TO NAVIGATE</p>
+        <h1 id="page-title">The little things,<br><em>right where you need them.</em></h1>
+        <p class="intro-copy">A quick pocket guide to local, non-clinical information. Add only details your team has approved.</p>
+        <div class="search-wrap">
+          <label class="sr-only" for="search">Search the guide</label>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Search equipment, contacts, facilities…" autocomplete="off">
+          <kbd>/</kbd>
+        </div>
+        <p id="storage-message" class="storage-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="guide-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">QUICK REFERENCE</p>
+            <h2 id="guide-heading">Your unit guide <span id="entry-count" class="count"></span></h2>
+          </div>
+          <button id="add-entry" class="button button-primary" type="button"><span aria-hidden="true">＋</span> Add a guide</button>
+        </div>
+        <nav id="categories" class="category-list" aria-label="Filter by category"></nav>
+        <div id="guide-grid" class="guide-grid" aria-live="polite"></div>
+        <p class="safety-note"><span aria-hidden="true">ⓘ</span> This guide is for local logistics only. Follow your workplace policies and approved clinical guidance. Never add patient information, passwords, or other confidential data.</p>
+      </section>
+    </main>
+
+    <dialog id="entry-dialog" aria-labelledby="dialog-title">
+      <form id="entry-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">MAKE IT USEFUL</p>
+            <h2 id="dialog-title">Add a guide</h2>
+          </div>
+          <button id="close-dialog" class="icon-button" type="button" aria-label="Close">×</button>
+        </div>
+        <input id="entry-id" type="hidden">
+        <label for="entry-title">Question or topic</label>
+        <input id="entry-title" name="title" maxlength="80" required placeholder="e.g. Where do I return shared equipment?">
+        <label for="entry-category">Category</label>
+        <select id="entry-category" name="category" required>
+          <option value="Equipment">Equipment</option>
+          <option value="Contacts">Contacts</option>
+          <option value="Facilities">Facilities</option>
+          <option value="Everyday">Everyday</option>
+        </select>
+        <label for="entry-answer">Approved local details</label>
+        <textarea id="entry-answer" name="answer" rows="5" maxlength="600" required placeholder="Add a short, verified answer. Do not include patient details or access credentials."></textarea>
+        <p id="form-error" class="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="delete-entry" class="button button-danger" type="button" hidden>Delete</button>
+          <button id="cancel-dialog" class="button button-quiet" type="button">Cancel</button>
+          <button class="button button-primary" type="submit">Save guide</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer>
+      <span>UnitTrove · A pocket guide for your unit</span>
+      <span>Not a source of clinical advice</span>
+    </footer>
+  </body>
+</html>

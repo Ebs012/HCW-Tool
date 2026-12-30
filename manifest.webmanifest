@@ -1,0 +1,17 @@
+{
+  "name": "UnitTrove — Unit Pocket Guide",
+  "short_name": "UnitTrove",
+  "description": "A private, editable pocket guide for non-clinical unit information.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f4",
+  "theme_color": "#f5f7f4",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
